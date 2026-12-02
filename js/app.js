@@ -27,58 +27,105 @@
   /* ======================= Mulai ======================= */
   function mulai() {
     if (!API.urlValid()) return layarKonfig();
-    API.publik('publik.info').then(function (p) { App.pengaturan = Object.assign({}, App.pengaturan, p); try { localStorage.setItem('sipijar_publik', JSON.stringify(App.pengaturan)); } catch (e) { } terapkanMerek(); }, function () { });
-    if (API.sesi.token && API.sesi.user) { kerangka(); muatBoot(); }
-    else layarLogin();
+    if (API.sesi.token && API.sesi.user) {
+      API.publik('publik.info').then(function (p) { App.pengaturan = Object.assign({}, App.pengaturan, p); try { localStorage.setItem('sipijar_publik', JSON.stringify(App.pengaturan)); } catch (e) { } terapkanMerek(); }, function () { });
+      kerangka(); muatBoot();
+    } else layarLogin();   // layar login memanggil publik.info sendiri sekaligus menampilkan status server
   }
   function terapkanMerek() {
     var s = App.pengaturan; document.title = (s.nama_aplikasi || 'SIPIJAR') + ' — ' + (s.instansi || 'BPSDMD Provinsi NTT');
     $$('[data-merek-nama]').forEach(function (e) { e.textContent = s.nama_aplikasi || 'SIPIJAR'; });
     $$('[data-merek-sub]').forEach(function (e) { e.textContent = s.instansi || 'BPSDMD Provinsi NTT'; });
     $$('[data-logo]').forEach(function (e) { e.innerHTML = s.logo_url ? '<img src="' + esc(s.logo_url) + '" alt="Logo">' : ic('account_balance'); });
+    $$('[data-logo-login]').forEach(function (e) { e.innerHTML = logoLogin(); });
+    $$('[data-versi]').forEach(function (e) { e.textContent = s.versi ? 'Versi ' + s.versi : ''; });
+    $$('[data-helpdesk]').forEach(function (e) { e.textContent = s.telepon ? 'Helpdesk: ' + s.telepon : (s.email_kontak || 'Hubungi PIC angkatan Anda'); });
     var k = $('.kaki'); if (k) k.innerHTML = kakiHtml();
   }
   App.terapkanMerek = terapkanMerek;
   function merek(putih) { return '<div class="merek"><div class="logo" data-logo>' + (App.pengaturan.logo_url ? '<img src="' + esc(App.pengaturan.logo_url) + '" alt="Logo">' : ic('account_balance')) + '</div><div><div class="nama" data-merek-nama>' + esc(App.pengaturan.nama_aplikasi || 'SIPIJAR') + '</div><div class="sub" data-merek-sub>' + esc(App.pengaturan.instansi || 'BPSDMD Provinsi NTT') + '</div></div></div>'; }
   function kakiHtml() { var s = App.pengaturan; return '<div><p class="h-sm">' + esc(s.instansi || 'BPSDMD Provinsi Nusa Tenggara Timur') + '</p><p class="muda">' + esc(s.alamat || '') + '</p></div><div style="text-align:right"><p class="muda">' + [s.telepon ? 'Telp: ' + esc(s.telepon) : '', s.email_kontak ? 'Email: ' + esc(s.email_kontak) : ''].filter(String).join(' | ') + '</p><p class="muda cap">© ' + new Date().getFullYear() + ' ' + esc(s.nama_aplikasi || 'SIPIJAR') + ' · ' + esc(s.subjudul || '') + '</p></div>'; }
 
+  /* ======================= Cangkang layar masuk (login, ganti sandi, konfigurasi) ======================= */
+  var LAMBANG = '<svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><path d="M32 4 56 13v17c0 15-10 25-24 30C18 55 8 45 8 30V13z" fill="#FFD500"/><path d="M32 9 51 16v14c0 12-8 20-19 25-11-5-19-13-19-25V16z" fill="#E52329"/><path d="M20 30 32 22l12 8v3H20zM23 35h4v9h-4zM30 35h4v9h-4zM37 35h4v9h-4zM19 46h26v3H19z" fill="#fff"/></svg>';
+  function logoLogin() { var s = App.pengaturan; return s.logo_url ? '<img src="' + esc(s.logo_url) + '" alt="Logo ' + esc(s.instansi || 'instansi') + '">' : LAMBANG; }
+  var FITUR_LOGIN = [
+    ['school', 'Latsar CPNS & Orientasi PPPK', 'Jadwal, materi, tugas, dan absensi pelatihan dalam satu aplikasi.'],
+    ['verified', 'E-Sertifikat Ber-QR Valid', 'Keabsahan sertifikat dapat diperiksa siapa saja dengan memindai QR.'],
+    ['security', 'Keamanan & Privasi Data', 'Sandi ter-hash, sesi bertanda tangan digital, evaluasi tanpa identitas.']
+  ];
+  function cangkang(kiriIsi, kananIsi) {
+    var s = App.pengaturan;
+    document.body.innerHTML = '<div class="lg-latar"><div class="lg-bingkai">' +
+      '<aside class="lg-kiri"><div class="lg-hias lg-hias-1"></div><div class="lg-hias lg-hias-2"></div><div class="lg-hias lg-hias-3"></div>' +
+        '<div class="lg-isi"><div class="lg-merek"><div class="lg-logo" data-logo-login>' + logoLogin() + '</div><div style="min-width:0"><span class="lg-chip-emas"><i></i>Pemerintah Provinsi NTT</span><h1 data-merek-nama>' + esc(s.nama_aplikasi || 'SIPIJAR') + '</h1><p data-merek-sub>' + esc(s.instansi || 'BPSDMD Provinsi Nusa Tenggara Timur') + '</p></div></div>' + kiriIsi + '</div>' +
+        '<div class="lg-kaki-kiri"><span>' + esc(s.slogan || 'Flobamorata ASN Excellence') + '</span><span data-versi>' + (s.versi ? 'Versi ' + esc(s.versi) : '') + '</span></div></aside>' +
+      '<main class="lg-kanan" id="utama-login"><div class="lg-form">' + kananIsi + '</div>' +
+        '<div class="lg-bantuan"><span>' + ic('support_agent') + '<span data-helpdesk>' + (s.telepon ? 'Helpdesk: ' + esc(s.telepon) : esc(s.email_kontak || 'Hubungi PIC angkatan Anda')) + '</span></span><span class="lg-tautan"><a href="verifikasi.html">Verifikasi dokumen</a><i>•</i><a href="#" data-bantuan>Bantuan</a></span></div></main>' +
+    '</div></div>';
+    $$('[data-bantuan]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); bantuanLogin(); }; });
+  }
+  function teksPembuka() { return '<p class="lg-pembuka">Sistem Pelatihan dan Pembelajaran Terintegrasi bagi Aparatur Sipil Negara (ASN) di lingkup Badan Pengembangan Sumber Daya Manusia Daerah Provinsi Nusa Tenggara Timur.</p>'; }
+  function bantuanLogin() {
+    var s = App.pengaturan;
+    UI.modal({ judul: 'Lupa kata sandi atau tidak bisa masuk?', isi: '<div class="tumpuk b-sm"><p style="margin:0"><b>Peserta</b>: hubungi PIC angkatan Anda. PIC dapat membuat kata sandi baru (reset) dari menu Peserta; kata sandi baru wajib Anda ganti saat masuk.</p><p style="margin:0"><b>Widyaiswara & PIC</b>: hubungi Superadmin aplikasi.</p><p style="margin:0"><b>Akun terkunci</b>: setelah 5 kali salah sandi, akun terkunci 15 menit lalu terbuka sendiri.</p>' + (s.telepon || s.email_kontak ? '<div class="info-kartu">' + ic('support_agent') + '<span>' + [s.telepon ? 'Telepon: ' + esc(s.telepon) : '', s.email_kontak ? 'Email: ' + esc(s.email_kontak) : ''].filter(String).join(' · ') + '</span></div>' : '') + '</div>' });
+  }
+  function cekServer() {
+    var el = $('#lg-server'); if (!el) return;
+    API.publik('publik.info').then(function (p) {
+      App.pengaturan = Object.assign({}, App.pengaturan, p); try { localStorage.setItem('sipijar_publik', JSON.stringify(App.pengaturan)); } catch (e) { }
+      terapkanMerek(); var e2 = $('#lg-server'); if (e2) { e2.className = 'lg-server ok'; e2.innerHTML = '<i></i>Server normal'; }
+    }, function () { var e2 = $('#lg-server'); if (e2) { e2.className = 'lg-server gagal'; e2.innerHTML = '<i></i>Server tidak terjangkau'; } });
+  }
+
   function layarKonfig() {
-    document.body.innerHTML = '<div class="login"><div class="login-kiri">' + merek(true) + '<div></div></div><div class="login-kanan"><div class="login-kartu kartu"><h1 class="h-lg">Konfigurasi belum lengkap</h1><p class="muted">Isi alamat Web App Apps Script (berakhiran <code>/exec</code>) di berkas <b>js/config.js</b>, lalu unggah ulang ke GitHub.</p><pre style="background:#0A2E7A;color:#fff;padding:12px;border-radius:10px;white-space:pre-wrap;font-size:12px">window.SIPIJAR_CONFIG = { GAS_URL: \'https://script.google.com/macros/s/…/exec\' };</pre></div></div></div>';
+    cangkang(teksPembuka(), '<div class="lg-kepala"><span class="lg-chip">Konfigurasi</span><h2>Konfigurasi belum lengkap</h2><p>Isi alamat Web App Apps Script (berakhiran <code>/exec</code>) di berkas <b>js/config.js</b>, lalu unggah ulang ke GitHub.</p></div><pre class="lg-kode">window.SIPIJAR_CONFIG = { GAS_URL: \'https://script.google.com/macros/s/…/exec\' };</pre>');
   }
 
   /* ======================= Login ======================= */
   function layarLogin(pesan) {
-    document.body.innerHTML = '<div class="login"><div class="login-kiri">' + merek(true) +
-      '<div><p class="eyebrow" style="color:#FFD500">Portal Pembelajaran ASN</p><h1 class="display" style="margin:10px 0 12px;max-width:520px">Belajar terarah, melayani lebih baik.</h1><p style="color:#B6C8FF;max-width:460px;font-size:16px;line-height:24px">' + esc(App.pengaturan.subjudul || 'Sistem Pelatihan dan Pembelajaran Terintegrasi') + ' untuk Latsar CPNS, Orientasi PPPK, dan BIMTEK.</p></div>' +
-      '<div class="login-fitur"><div>' + ic('calendar_month') + '<span><b>Jadwal & kalender kegiatan</b>Selalu tahu kelas, tugas, dan tenggat hari ini.</span></div><div>' + ic('cloud_upload') + '<span><b>Unggah tugas tahan sinyal lemah</b>Dilanjutkan otomatis bila koneksi putus.</span></div><div>' + ic('verified') + '<span><b>Dokumen & sertifikat ber-QR</b>Keabsahan dapat diperiksa siapa saja.</span></div></div></div>' +
-      '<div class="login-kanan"><form class="login-kartu" id="f-login" novalidate><div class="hanya-hp">' + merek() + '</div><div><h1 class="h-lg">Masuk</h1><p class="muted" style="margin:4px 0 0">Gunakan NIP (peserta) atau username yang diberikan PIC.</p></div>' +
+    var ingat = ''; try { ingat = localStorage.getItem('sipijar_ingat_u') || ''; } catch (e) { }
+    cangkang(teksPembuka() + '<div class="lg-fitur">' + FITUR_LOGIN.map(function (f) { return '<div><span class="lg-fitur-ik">' + ic(f[0]) + '</span><div style="min-width:0"><h3>' + esc(f[1]) + '</h3><p>' + esc(f[2]) + '</p></div></div>'; }).join('') + '</div>',
+      '<div class="lg-kepala"><div class="lg-chip-baris"><span class="lg-chip">Autentikasi Kedinasan</span><span class="lg-server" id="lg-server"><i></i>Memeriksa server…</span></div><h2>Masuk ke Akun Anda</h2><p>Silakan masukkan Nomor Induk Pegawai (NIP) atau nama pengguna dan kata sandi yang terdaftar.</p></div>' +
       (pesan ? '<div class="info-kartu">' + ic('info') + '<span>' + esc(pesan) + '</span></div>' : '') +
-      '<div class="fld"><label for="lg-u">NIP / Username</label><input id="lg-u" name="username" autocomplete="username" inputmode="text" required placeholder="mis. 199501012022031001"></div>' +
-      '<div class="fld"><label for="lg-p">Kata sandi</label><div class="inp-baris"><input id="lg-p" name="password" type="password" autocomplete="current-password" required style="flex:1"><button type="button" class="ikon-btn" id="lg-lihat" aria-label="Tampilkan sandi">' + ic('visibility') + '</button></div></div>' +
-      '<div class="galat-form" hidden></div><button class="btn blok" style="height:46px">' + ic('login') + 'Masuk</button>' +
-      '<p class="b-sm muted" style="margin:0">Lupa kata sandi? Hubungi PIC/penyelenggara untuk reset. Akun terkunci 15 menit setelah 5 kali salah.</p>' +
-      '<p class="b-sm" style="margin:0"><a href="verifikasi.html">' + ic('qr_code_scanner') + ' Periksa keaslian dokumen/sertifikat</a></p></form></div></div>';
-    $('#lg-lihat').onclick = function () { var p = $('#lg-p'); p.type = p.type === 'password' ? 'text' : 'password'; };
+      '<div class="lg-peringatan">' + ic('info') + '<p><b>Pemberitahuan Peserta:</b> Username peserta adalah NIP resmi 18 digit tanpa spasi. Bagi peserta pelatihan baru, wajib mengganti kata sandi awal pada saat login pertama kali.</p></div>' +
+      '<form id="f-login" class="lg-f" novalidate>' +
+        '<div class="lg-fld"><label for="lg-u">NIP / Nama Pengguna Kedinasan <span class="wajib">*</span></label><div class="lg-inp">' + ic('badge') + '<input id="lg-u" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="199408172022031004" value="' + esc(ingat) + '"></div><span class="lg-bantu">Peserta: 18 digit NIP tanpa spasi atau strip. Pengelola: nama pengguna dari Superadmin.</span></div>' +
+        '<div class="lg-fld"><div class="lg-label-baris"><label for="lg-p">Kata Sandi <span class="wajib">*</span></label><a href="#" data-bantuan>Lupa Sandi / Hubungi PIC?</a></div><div class="lg-inp">' + ic('lock') + '<input id="lg-p" name="password" type="password" autocomplete="current-password" required placeholder="••••••••••••"><button type="button" class="lg-mata" id="lg-lihat" aria-label="Tampilkan kata sandi" aria-pressed="false">' + ic('visibility') + '</button></div></div>' +
+        '<label class="lg-cek"><input type="checkbox" id="lg-ingat"' + (ingat ? ' checked' : '') + '> Ingat NIP saya di perangkat dinas ini</label>' +
+        '<div class="galat-form" hidden></div>' +
+        '<button class="lg-masuk" id="lg-kirim"><span>Masuk ke Sistem ' + esc(App.pengaturan.nama_aplikasi || 'SIPIJAR') + '</span>' + ic('arrow_forward') + '</button>' +
+        '<div class="lg-info-aman">' + ic('security_update_good') + '<p><b>Proteksi Brute-Force Aktif:</b> Akun dikunci sementara 15 menit jika 5 kali berturut-turut gagal memasukkan sandi.</p></div>' +
+      '</form>' +
+      '<div class="lg-verif"><div class="lg-verif-ik">' + ic('qr_code_scanner') + '</div><div style="min-width:0;flex:1"><h3>Validasi Sertifikat Publik</h3><p>Cek keabsahan e-sertifikat & Lembar Pengesahan tanpa perlu login</p></div><a class="lg-verif-btn" href="verifikasi.html">Cek QR</a></div>');
+    $$('[data-bantuan]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); bantuanLogin(); }; });
+    $('#lg-lihat').onclick = function () { var p = $('#lg-p'), lihat = p.type === 'password'; p.type = lihat ? 'text' : 'password'; this.setAttribute('aria-pressed', lihat); this.setAttribute('aria-label', lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'); this.innerHTML = ic(lihat ? 'visibility_off' : 'visibility'); };
     $('#f-login').onsubmit = function (e) {
       e.preventDefault();
-      var f = this, btn = $('button.btn', f), g = $('.galat-form', f), d = UI.bacaForm(f);
-      if (!d.username || !d.password) { g.hidden = false; g.innerHTML = ic('error') + '<span>Isi NIP/username dan kata sandi.</span>'; return; }
-      btn.classList.add('memuat'); btn.innerHTML = '<span class="putar"></span> Memeriksa…'; g.hidden = true;
-      API.panggil('auth.login', d, { ulang: 1 }).then(function (r) {
+      var f = this, btn = $('#lg-kirim'), g = $('.galat-form', f), u = $('#lg-u').value.trim(), pw = $('#lg-p').value;
+      if (/^[\d\s.-]+$/.test(u)) { u = u.replace(/[\s.-]/g, ''); $('#lg-u').value = u; }   // NIP yang diketik dengan spasi/strip dirapikan
+      var tampil = function (m) { g.hidden = false; g.innerHTML = ic('error') + '<span>' + esc(m) + '</span>'; };
+      if (!u || !pw) return tampil('Isi NIP/nama pengguna dan kata sandi.');
+      if (/^\d+$/.test(u) && u.length !== 18) return tampil('NIP harus 18 digit angka (sekarang ' + u.length + ' digit).');
+      var asli = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="putar"></span><span>Memverifikasi…</span>'; g.hidden = true;
+      API.panggil('auth.login', { username: u, password: pw }, { ulang: 1 }).then(function (r) {
+        try { if ($('#lg-ingat').checked) localStorage.setItem('sipijar_ingat_u', u); else localStorage.removeItem('sipijar_ingat_u'); } catch (x) { }
+        btn.innerHTML = ic('check_circle') + '<span>Mengarahkan ke dashboard…</span>';
         API.bersihkanCache(true); API.simpanSesi({ token: r.token, user: r.user });
-        if (r.wajib_ganti) return layarGantiSandi(d.password);
+        if (r.wajib_ganti) return layarGantiSandi(pw);
         kerangka(); muatBoot();
-      }, function (err) { btn.classList.remove('memuat'); btn.innerHTML = ic('login') + 'Masuk'; g.hidden = false; g.innerHTML = ic('error') + '<span>' + esc(err.pesan) + '</span>'; });
+      }, function (err) { btn.disabled = false; btn.innerHTML = asli; tampil(err.pesan); $('#lg-p').select(); });
     };
-    setTimeout(function () { var u = $('#lg-u'); if (u) u.focus(); }, 50);
+    cekServer();
+    setTimeout(function () { var el = ingat ? $('#lg-p') : $('#lg-u'); if (el) el.focus(); }, 50);
   }
   function layarGantiSandi(lama) {
-    document.body.innerHTML = '<div class="login"><div class="login-kiri">' + merek(true) + '<div><h1 class="display" style="max-width:520px">Amankan akun Anda</h1><p style="color:#B6C8FF;font-size:16px">Kata sandi awal hanya untuk masuk pertama. Buat kata sandi baru yang hanya Anda ketahui.</p></div><div></div></div><div class="login-kanan"><form class="login-kartu" id="f-gs" novalidate>' +
-      '<div><h1 class="h-lg">Ganti kata sandi</h1><p class="muted" style="margin:4px 0 0">Wajib dilakukan sebelum memakai aplikasi.</p></div>' +
-      '<div class="fld"><label>Kata sandi saat ini</label><input type="password" name="lama" autocomplete="current-password" value="' + esc(lama || '') + '" required></div>' +
-      '<div class="fld"><label>Kata sandi baru</label><input type="password" name="baru" autocomplete="new-password" required><span class="bantu">Minimal 8 karakter, berisi huruf dan angka, bukan NIP.</span></div>' +
-      '<div class="fld"><label>Ulangi kata sandi baru</label><input type="password" name="ulang" autocomplete="new-password" required></div>' +
-      '<div class="galat-form" hidden></div><button class="btn blok" style="height:46px">' + ic('lock_reset') + 'Simpan & lanjutkan</button><button type="button" class="btn hantu blok" id="gs-batal">Keluar</button></form></div></div>';
+    cangkang('<p class="lg-pembuka">Kata sandi awal hanya untuk masuk pertama kali. Buat kata sandi baru yang hanya Anda ketahui agar akun dan data pelatihan Anda tetap aman.</p>',
+      '<div class="lg-kepala"><div class="lg-chip-baris"><span class="lg-chip">Keamanan Akun</span></div><h2>Ganti Kata Sandi</h2><p>Wajib dilakukan sebelum memakai aplikasi.</p></div><form class="lg-f" id="f-gs" novalidate>' +
+      '<div class="lg-fld"><label for="gs-lama">Kata sandi saat ini</label><div class="lg-inp">' + ic('lock') + '<input id="gs-lama" type="password" name="lama" autocomplete="current-password" value="' + esc(lama || '') + '" required></div></div>' +
+      '<div class="lg-fld"><label for="gs-baru">Kata sandi baru</label><div class="lg-inp">' + ic('key') + '<input id="gs-baru" type="password" name="baru" autocomplete="new-password" required></div><span class="lg-bantu">Minimal 8 karakter, berisi huruf dan angka, bukan NIP.</span></div>' +
+      '<div class="lg-fld"><label for="gs-ulang">Ulangi kata sandi baru</label><div class="lg-inp">' + ic('key') + '<input id="gs-ulang" type="password" name="ulang" autocomplete="new-password" required></div></div>' +
+      '<div class="galat-form" hidden></div><button class="lg-masuk btn"><span>Simpan & lanjutkan</span>' + ic('arrow_forward') + '</button><button type="button" class="btn hantu blok" id="gs-batal">Keluar</button></form>');
     $('#gs-batal').onclick = function () { keluar(); };
     $('#f-gs').onsubmit = function (e) {
       e.preventDefault();
