@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Verifikasi Dokumen — SIPIJAR</title>
+<meta name="description" content="Periksa keabsahan Lembar Pengesahan aktualisasi dan sertifikat pelatihan SIPIJAR BPSDMD Provinsi NTT melalui kode QR.">
+<meta name="theme-color" content="#0B4DBB">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B4DBB'/%3E%3Cpath d='M16 26 32 16l16 10v4H16zM20 32h6v14h-6zM29 32h6v14h-6zM38 32h6v14h-6zM14 48h36v4H14z' fill='%23fff'/%3E%3Ccircle cx='32' cy='24' r='3' fill='%23FFD500'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=arrow_back,cancel,close,error,qr_code_scanner,search,verified&display=block">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .vf { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; background: var(--kanvas); }
+  .vf-kepala { background: linear-gradient(135deg, #00378E, #0B4DBB); color: #fff; padding: 18px max(16px, env(safe-area-inset-left)); }
+  .vf-kepala .isi { max-width: 760px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .vf-kepala .merek .nama { color: #fff; } .vf-kepala .merek .sub { color: #B6C8FF; }
+  .vf-utama { width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; display: grid; gap: 16px; align-content: start; }
+  .vf-hasil { border-radius: 18px; padding: 22px; display: grid; gap: 14px; }
+  .vf-hasil.sah { background: #E7F6EC; border: 2px solid #22A559; }
+  .vf-hasil.tidak { background: #FDE8E9; border: 2px solid #E52329; }
+  .vf-hasil .judul { display: flex; gap: 12px; align-items: center; }
+  .vf-hasil .judul .ms { font-size: 44px; width: 44px; }
+  .vf-hasil.sah .judul .ms { color: #157A3E; } .vf-hasil.tidak .judul .ms { color: #B3151B; }
+  .vf-rinci { display: grid; grid-template-columns: minmax(120px, 36%) minmax(0, 1fr); gap: 8px 14px; background: #fff; border-radius: 12px; padding: 14px 16px; }
+  .vf-rinci dt { color: var(--teks-2); font-size: 13px; } .vf-rinci dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .vf-kamera { position: relative; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+  .vf-kamera video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vf-kamera .bingkai { position: absolute; inset: 18% 22%; border: 3px solid #FFD500; border-radius: 14px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+  .vf-kaki { text-align: center; padding: 16px; color: var(--teks-2); font-size: 12px; }
+  @media (max-width: 520px) { .vf-rinci { grid-template-columns: 1fr; } .vf-rinci dd { margin-bottom: 6px; } }
+</style>
+</head>
+<body>
+<div class="vf">
+  <header class="vf-kepala"><div class="isi">
+    <div class="merek"><div class="logo" data-logo><svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><path d="M16 26 32 16l16 10v4H16zM20 32h6v14h-6zM29 32h6v14h-6zM38 32h6v14h-6zM14 48h36v4H14z" fill="#0B4DBB"/><circle cx="32" cy="24" r="3" fill="#FFD500"/></svg></div><div><div class="nama" data-nama>SIPIJAR</div><div class="sub" data-inst>BPSDMD Provinsi Nusa Tenggara Timur</div></div></div>
+    <a class="btn btn-putih kecil" href="./"><span class="ms" aria-hidden="true">arrow_back</span>Ke aplikasi</a>
+  </div></header>
+  <main class="vf-utama" id="utama">
+    <div><p class="eyebrow">Layanan publik</p><h1 class="h-lg" style="margin:4px 0 6px">Verifikasi Keabsahan Dokumen</h1><p class="muted" style="margin:0">Pindai kode QR pada Lembar Pengesahan aktualisasi atau sertifikat pelatihan, atau tempel tautan/kode verifikasinya.</p></div>
+    <div id="hasil" aria-live="polite"></div>
+    <form class="kartu" id="f-cek" novalidate style="display:grid;gap:12px">
+      <div class="fld"><label for="t">Tautan atau kode verifikasi</label><input id="t" autocomplete="off" placeholder="https://…/verifikasi.html?t=… atau kodenya saja"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn"><span class="ms" aria-hidden="true">search</span>Periksa</button><button type="button" class="btn sek" id="btn-pindai" hidden><span class="ms" aria-hidden="true">qr_code_scanner</span>Pindai dengan kamera</button></div>
+      <div id="kamera" hidden><div class="vf-kamera"><video id="video" playsinline muted></video><div class="bingkai"></div></div><button type="button" class="btn hantu blok" id="btn-stop" style="margin-top:8px"><span class="ms" aria-hidden="true">close</span>Tutup kamera</button></div>
+    </form>
+    <p class="b-sm muted" style="margin:0">Data pribadi pada hasil verifikasi ditampilkan seperlunya (NIP disamarkan). Keabsahan diperiksa langsung ke basis data penyelenggara dengan tanda tangan digital (HMAC), sehingga QR yang diubah atau dipalsukan akan terdeteksi.</p>
+  </main>
+  <footer class="vf-kaki" id="kaki">© <span id="thn"></span> SIPIJAR · BPSDMD Provinsi Nusa Tenggara Timur</footer>
+</div>
+<script src="js/config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var URL_API = (window.SIPIJAR_CONFIG || {}).GAS_URL || '';
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  $('#thn').textContent = new Date().getFullYear();
+  function panggil(action, data) {
+    if (!/^https?:\/\//.test(URL_API) || URL_API.indexOf('TEMPEL_') > -1) return Promise.reject(new Error('Alamat server belum dikonfigurasi di js/config.js.'));
+    return fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, data: data || {} }), redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (!r.success) throw new Error(r.message || 'Terjadi kesalahan.'); return r.data; });
+  }
+  panggil('publik.info').then(function (p) {
+    if (p.nama_aplikasi) { $('[data-nama]').textContent = p.nama_aplikasi; document.title = 'Verifikasi Dokumen — ' + p.nama_aplikasi; }
+    if (p.instansi) $('[data-inst]').textContent = p.instansi;
+    if (p.logo_url) $('[data-logo]').innerHTML = '<img src="' + esc(p.logo_url) + '" alt="Logo">';
+    $('#kaki').textContent = '© ' + new Date().getFullYear() + ' ' + (p.nama_aplikasi || 'SIPIJAR') + ' · ' + (p.instansi || '');
+  }, function () { });
+  function ambilToken(s) {
+    s = String(s || '').trim();
+    var m = s.match(/[?&]t=([^&#\s]+)/);
+    return m ? decodeURIComponent(m[1]) : s;
+  }
+  function periksa(teks) {
+    var t = ambilToken(teks), box = $('#hasil');
+    if (!t) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="kartu" style="display:flex;gap:10px;align-items:center"><span class="putar"></span><span>Memeriksa keabsahan…</span></div>';
+    panggil('verifikasi', { t: t }).then(function (d) {
+      if (!d.valid && !d.rincian) { box.innerHTML = '<div class="vf-hasil tidak"><div class="judul"><span class="ms isi" aria-hidden="true">cancel</span><div><h2 class="h-md" style="margin:0">Tidak valid</h2><p style="margin:2px 0 0">' + esc(d.pesan) + '</p></div></div></div>'; return; }
+      box.innerHTML = '<div class="vf-hasil ' + (d.valid ? 'sah' : 'tidak') + '"><div class="judul"><span class="ms isi" aria-hidden="true">' + (d.valid ? 'verified' : 'cancel') + '</span><div><p class="eyebrow" style="margin:0">' + esc(d.jenis) + '</p><h2 class="h-md" style="margin:2px 0 0">' + (d.valid ? 'Dokumen SAH' : 'Dokumen TIDAK BERLAKU') + '</h2><p style="margin:2px 0 0">' + esc(d.pesan) + '</p></div></div><dl class="vf-rinci">' + (d.rincian || []).map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl><p class="cap muted" style="margin:0">Diperiksa ' + new Date().toLocaleString('id-ID') + ' · ' + esc(d.instansi || '') + '</p></div>';
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, function (e) { box.innerHTML = '<div class="bahaya-kartu"><span class="ms" aria-hidden="true">error</span><span>' + esc(e.message || 'Gagal terhubung ke server.') + '</span></div>'; });
+  }
+  $('#f-cek').onsubmit = function (e) { e.preventDefault(); var t = ambilToken($('#t').value); if (t) { history.replaceState(null, '', '?t=' + encodeURIComponent(t)); periksa(t); } };
+  var awal = ambilToken(location.search);
+  if (awal) { $('#t').value = awal; periksa(awal); }
+
+  /* Pindai QR dengan kamera (BarcodeDetector, tersedia di Chrome Android/desktop) */
+  var aliran = null, jalan = false;
+  if ('BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $('#btn-pindai').hidden = false;
+  function stop() { jalan = false; if (aliran) aliran.getTracks().forEach(function (t) { t.stop(); }); aliran = null; $('#kamera').hidden = true; }
+  $('#btn-stop').onclick = stop;
+  $('#btn-pindai').onclick = function () {
+    var det = new window.BarcodeDetector({ formats: ['qr_code'] }), v = $('#video');
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (s) {
+      aliran = s; v.srcObject = s; $('#kamera').hidden = false; jalan = true; v.play();
+      var putar = function () {
+        if (!jalan) return;
+        det.detect(v).then(function (k) { if (k && k.length) { var isi = k[0].rawValue; stop(); $('#t').value = isi; var t = ambilToken(isi); history.replaceState(null, '', '?t=' + encodeURIComponent(t)); periksa(t); } else setTimeout(putar, 250); }, function () { setTimeout(putar, 400); });
+      };
+      putar();
+    }, function () { alert('Kamera tidak dapat dibuka. Izinkan akses kamera atau tempel tautan verifikasi secara manual.'); });
+  };
+})();
+</script>
+</body>
+</html>

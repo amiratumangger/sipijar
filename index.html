@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIPIJAR — BPSDMD Provinsi NTT</title>
+<meta name="description" content="SIPIJAR — Sistem Pelatihan dan Pembelajaran Terintegrasi BPSDMD Provinsi Nusa Tenggara Timur: jadwal, materi, tugas, absensi, aktualisasi, evaluasi, dan sertifikat ber-QR.">
+<meta name="theme-color" content="#0B4DBB">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B4DBB'/%3E%3Cpath d='M16 26 32 16l16 10v4H16zM20 32h6v14h-6zM29 32h6v14h-6zM38 32h6v14h-6zM14 48h36v4H14z' fill='%23fff'/%3E%3Ccircle cx='32' cy='24' r='3' fill='%23FFD500'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<!--IKON--><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=absensi,account_balance,account_circle,account_tree,add,add_circle,add_task,aktif,aktualisasi,alarm,analytics,approval,archive,arrow_back,arrow_forward,arsip,assignment,assignment_add,assignment_late,assignment_turned_in,attach_file,auto_awesome,autorenew,backup,badge,block,calendar_month,calendar_today,campaign,cancel,chat,check,check_circle,checklist,chevron_left,chevron_right,close,cloud_done,cloud_off,cloud_upload,content_copy,dashboard,delete,description,diajukan,diversity_3,done_all,download,edit,edit_calendar,edit_document,edit_note,emoji_events,error,evaluasi,evaluasi_peran,event_available,event_busy,event_note,expand_more,fact_check,format_quote,forum,galat,grading,groups,history,hourglass_empty,hourglass_top,how_to_reg,image,inbox,info,isi,jadwal,keduanya,kelompok,key,laporan,launch,libur,lightbulb,link,list,lock,lock_open,lock_reset,log,login,logout,manage_accounts,materi,menu,menu_book,migrasi,monitor_heart,note_add,notifications,notifications_off,open_in_new,pdf,pending,pending_actions,pengaturan,pengguna,pengumuman,penugasan,person,person_add,person_check,person_off,person_search,peserta,picture_as_pdf,pilihan,pin,play_arrow,play_circle,policy,poll,preview,print,profil,publish,qr_code,qr_code_scanner,quiz,rate_review,receipt_long,refresh,rekap,rocket_launch,rule,save,schedule,school,search,send,sertifikat,settings,settings_backup_restore,shield_lock,shield_person,show_chart,sick,skala,skip_next,slideshow,smart_display,summarize,superadmin,supervisor_account,support_agent,swap_horiz,sync,table_rows,table_view,task_alt,teks,template,trending_up,tugas,tune,upload,upload_file,verified,verified_user,video_camera_front,videocam,visibility,visibility_lock,visibility_off,warn,warning,waves,wifi_off,workspace_premium&display=block"><!--/IKON-->
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="layar-awal" role="status" aria-live="polite">
+  <div class="logo-awal" aria-hidden="true"><svg viewBox="0 0 64 64" width="56" height="56"><rect width="64" height="64" rx="14" fill="#0B4DBB"/><path d="M16 26 32 16l16 10v4H16zM20 32h6v14h-6zM29 32h6v14h-6zM38 32h6v14h-6zM14 48h36v4H14z" fill="#fff"/><circle cx="32" cy="24" r="3" fill="#FFD500"/></svg></div>
+  <b>SIPIJAR</b>
+  <span>Memuat aplikasi…</span>
+</div>
+<noscript><p style="padding:24px;font-family:sans-serif">SIPIJAR memerlukan JavaScript. Aktifkan JavaScript pada peramban Anda.</p></noscript>
+<script>
+/* Cadangan: bila subset ikon gagal dimuat, muat font ikon lengkap (sekali, di latar). */
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    if (!document.fonts || !document.fonts.forEach) return;
+    var ada = false; document.fonts.forEach(function (f) { if (/Material Symbols/.test(f.family) && f.status === 'loaded') ada = true; });
+    if (ada) return;
+    var l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block';
+    document.head.appendChild(l);
+  }, 4000);
+});
+</script>
+<script src="js/config.js"></script>
+<script src="js/qr.js" defer></script>
+<script src="js/api.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/app.js" defer></script>
+<script src="js/hal-umum.js" defer></script>
+<script src="js/hal-peserta.js" defer></script>
+<script src="js/hal-wi.js" defer></script>
+<script src="js/hal-admin.js" defer></script>
+<script src="js/hal-admin2.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+/* hal-wi.js — Halaman widyaiswara: dashboard (label peran), jadwal saya (+ cetak PDF), materi & penugasan (pemateri),
+   penilaian tugas (penguji), ACC dokumen & persetujuan judul (coach). */
+(function () {
+  'use strict';
+  var esc = UI.esc, ic = UI.ic, $ = UI.$, $$ = UI.$$, H = App.hal, K = App.komponen;
+
+  function peranChip(p) { return '<span class="lencana ' + ({ pemateri: 'l-info', coach: 'l-ok', penguji: 'l-warn', penceramah: 'l-ungu', mentor: 'l-emas' }[p] || 'l-netral') + '">' + esc(K.peranLabel[p] || p) + '</span>'; }
+  function agendaWi(x) {
+    return '<div class="agenda' + (x.live ? ' live' : '') + '"><div class="jam">' + esc(x.jam_mulai) + ' – ' + esc(x.jam_selesai) + '<div class="cap" style="opacity:.8">WITA</div></div><div class="isi"><div class="meta">' + (x.live ? UI.badge('live', 'Live sesi') : x.lewat ? UI.badge('selesai') : '') + UI.badge(x.jenis, K.jenisLabel[x.jenis]) + x.peran.map(peranChip).join('') + '</div><b class="h-sm">' + esc(x.judul) + '</b><span class="b-sm muted">' + esc(x.angkatan) + ' · ' + esc(x.kelompok) + (x.rekan.length ? ' · bersama ' + esc(x.rekan.map(function (r) { return r.nama; }).join(', ')) : '') + '</span></div><div class="tombol">' + (x.tautan_kelas && !x.lewat ? '<a class="btn kecil' + (x.live ? '' : ' sek') + '" href="' + esc(x.tautan_kelas) + '" target="_blank" rel="noopener">' + ic('video_camera_front') + 'Masuk kelas</a>' : '') + '</div></div>';
+  }
+
+  /* ======================= Dashboard ======================= */
+  H['wi/dashboard'] = { render: function (v) {
+    var filter = 'semua';
+    v.el.innerHTML = '<div id="wd">' + UI.kerangka(4, 120) + '</div>';
+    v.muat('wi.dashboard', {}, function (d) {
+      var live = d.hari_ini.filter(function (x) { return x.live; })[0], k = d.kpi, nama = App.user.nama || '';
+      var html = '<div class="tumpuk"><div class="hal-kepala" style="margin:0"><div><nav class="remah"><span>Beranda Widyaiswara</span>·<b>Portal Pembelajaran Terintegrasi</b></nav><h1 class="h-lg" style="color:var(--biru-dalam)">Dashboard Widyaiswara</h1></div></div>' +
+        '<section class="banner"><div class="banner-isi"><div><span class="pill"><span class="denyut"></span> ' + esc(UI.tglHari(UI.hariIni())) + '</span><h1 class="display" style="margin:12px 0 0">Selamat datang, ' + esc(nama) + '!</h1><p class="sub">Anda memiliki <b style="color:#fff">' + d.hari_ini.length + ' sesi hari ini</b>, <b style="color:#FFD500">' + k.tugas_dinilai + ' tugas</b> menunggu penilaian, dan <b style="color:#FFD500">' + (k.dokumen_acc + k.judul) + ' dokumen/judul</b> menunggu keputusan.</p><div class="banner-aksi"><a class="btn btn-putih" href="#/jadwal-saya">' + ic('calendar_month') + 'Jadwal Saya</a><a class="btn" style="background:rgba(255,255,255,.14)" href="#/penilaian-tugas">' + ic('assignment_turned_in') + 'Buka Daftar Penilaian</a></div></div>' +
+        (live ? '<div class="kaca" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap" style="display:flex;gap:6px;align-items:center;color:#DFF5E1;font-weight:700"><span class="denyut hijau"></span>SEDANG BERLANGSUNG</span><span class="cap">' + esc(live.jam_mulai) + '–' + esc(live.jam_selesai) + ' WITA</span></div><span class="lbl" style="color:#FFD500;font-weight:600">' + esc(live.peran.map(function (p) { return K.peranLabel[p]; }).join(', ')) + '</span><b class="h-sm" style="color:#fff">' + esc(live.judul) + '</b><span class="cap">' + esc(live.angkatan) + ' · ' + esc(live.kelompok) + '</span>' + (live.tautan_kelas ? '<a class="btn emas kecil" href="' + esc(live.tautan_kelas) + '" target="_blank" rel="noopener">' + ic('launch') + 'Buka Ruang Sesi</a>' : '') + '</div>' : '<div class="ilustrasi">' + '<svg viewBox="0 0 300 150" aria-hidden="true"><rect x="20" y="20" width="170" height="110" rx="14" fill="rgba(255,255,255,.15)"/><rect x="36" y="38" width="110" height="10" rx="5" fill="rgba(255,255,255,.5)"/><rect x="36" y="58" width="138" height="8" rx="4" fill="rgba(255,255,255,.28)"/><rect x="36" y="74" width="120" height="8" rx="4" fill="rgba(255,255,255,.28)"/><rect x="36" y="98" width="60" height="18" rx="9" fill="#FFD500"/><circle cx="238" cy="70" r="40" fill="rgba(255,255,255,.16)"/><path d="M222 72l12 12 22-26" stroke="#DFF5E1" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>') + '</div></section>' +
+        '<div class="kpi-grid">' +
+        kartuKpi('calendar_today', 'ik-biru', k.sesi_pekan, 'Sesi mengajar', 'Minggu ini', '<span style="color:var(--biru)">' + k.sinkron + ' sinkron</span> · ' + k.asinkron + ' asinkron · ' + k.lainnya + ' lainnya') +
+        kartuKpi('grading', 'ik-kuning', k.tugas_dinilai, 'Tugas uraian', 'Perlu dinilai', 'Peran: penguji') +
+        kartuKpi('verified', 'ik-merah', k.dokumen_acc, 'Dokumen ACC', 'Mendesak', 'Rancangan & laporan aktualisasi') +
+        kartuKpi('assignment_add', 'ik-hijau', k.judul, 'Persetujuan judul', 'Usulan masuk', 'Judul aktualisasi kelompok Anda') + '</div>' +
+        '<div class="g-12"><div class="s-8 tumpuk"><section class="kartu" id="jadwal-hari-ini"><div class="kartu-kepala"><div><h2 class="h-md">Jadwal & Agenda Mengajar Hari Ini</h2><p class="b-sm muted">' + esc(UI.tglHari(UI.hariIni())) + ' · WITA</p></div><div class="tab" id="tab-peran"></div></div><div class="daftar" id="agenda-wi"></div></section>' +
+        '<section class="kartu"><div class="kartu-kepala"><div><h2 class="h-md">Tugas Menunggu Penilaian Internal</h2><p class="b-sm muted">Nilai hanya terlihat oleh penguji, PIC, dan Superadmin.</p></div><span class="lencana l-netral">' + ic('lock') + 'Penilaian rahasia</span></div>' + (d.antrean_nilai.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Peserta</th><th>Tugas</th><th>Kelompok</th><th>Diunggah</th><th class="kanan">Aksi</th></tr></thead><tbody>' + d.antrean_nilai.map(function (x) { return '<tr><td><b>' + esc(x.nama) + '</b><span class="sub">' + esc(x.nip) + '</span></td><td>' + esc(x.judul) + '<span class="sub">' + esc(x.jadwal) + '</span></td><td><span class="lencana l-netral">' + esc(x.angkatan + ' / ' + x.kelompok) + '</span></td><td class="b-sm">' + esc(UI.waktu(x.waktu_kumpul)) + '</td><td class="kanan"><button class="btn mini" data-pg="' + esc(x.id_penugasan) + '">' + ic('edit') + 'Nilai</button></td></tr>'; }).join('') + '</tbody></table></div><div style="text-align:right;margin-top:10px"><a class="lbl tebal" href="#/penilaian-tugas">Lihat semua antrean →</a></div>' : UI.kosong('Tidak ada tugas yang menunggu penilaian.', 'task_alt')) + '</section></div>' +
+        '<aside class="s-4 tumpuk">' + (d.dokumen_acc.length || d.judul_baru.length ? '<section class="kartu"><div class="kartu-kepala"><div style="display:flex;gap:8px;align-items:center"><span class="ikon-kotak ik-merah" style="width:32px;height:32px">' + ic('approval') + '</span><h2 class="h-sm">Menunggu Keputusan</h2></div></div><div class="daftar">' + d.dokumen_acc.map(function (x) { return '<div class="item" style="display:grid;gap:4px"><div style="display:flex;justify-content:space-between;gap:6px"><b class="b-sm">' + esc(x.nama) + '</b><span class="lencana l-warn">Menunggu QR</span></div><span class="b-sm" style="color:var(--biru);text-transform:capitalize">' + esc(x.jenis) + ' aktualisasi v' + x.versi + '</span><a class="btn mini" href="#/acc-dokumen">' + ic('qr_code') + 'Periksa & beri QR</a></div>'; }).join('') + d.judul_baru.map(function (x) { return '<div class="item" style="display:grid;gap:4px;background:rgba(254,249,195,.5)"><div style="display:flex;justify-content:space-between"><b class="b-sm">' + esc(x.nama) + '</b><span class="cap" style="color:var(--warn)">Judul baru</span></div><i class="b-sm">"' + esc(x.judul) + '"</i><a class="btn mini hijau" href="#/persetujuan-judul">Tinjau judul</a></div>'; }).join('') + '</div></section>' : '') +
+        (d.hasil_evaluasi && d.hasil_evaluasi.aktif ? '<section class="kartu"><h2 class="h-sm" style="margin-bottom:10px">Rata-rata evaluasi Anda</h2>' + (d.hasil_evaluasi.hasil.filter(function (h) { return h.tampil; }).map(function (h) { return '<div class="item"><div class="isi"><b>' + esc(h.label_peran) + '</b><span class="cap muted">' + h.responden + ' responden (anonim)</span></div><b class="h-md">' + UI.angka(h.rata, 2) + '</b></div>'; }).join('') || UI.kosong('Belum mencapai batas minimal responden.', 'analytics')) + '</section>' : '') +
+        (d.coach.length ? '<section class="kartu"><h2 class="h-sm" style="margin-bottom:10px">Kelompok bimbingan (coach)</h2><div class="daftar">' + d.coach.map(function (c) { return '<div class="item">' + ic('diversity_3') + '<div class="isi"><b>' + esc(c.nama_kelompok) + '</b><span class="cap muted">' + esc(c.angkatan) + ' · ' + c.peserta + ' peserta</span></div></div>'; }).join('') + '</div></section>' : '') +
+        '<section class="kartu"><div class="kartu-kepala"><div style="display:flex;gap:8px;align-items:center">' + ic('campaign') + '<h2 class="h-sm">Pengumuman BPSDMD</h2></div></div><div class="daftar">' + (d.pengumuman.length ? d.pengumuman.map(function (p) { return '<div style="border-bottom:1px solid var(--garis);padding-bottom:8px"><span class="cap" style="color:var(--merah);font-weight:700">' + esc(p.angkatan) + '</span><b class="b-sm" style="display:block">' + esc(p.judul) + '</b><span class="cap muted">' + esc(UI.tgl(p.waktu)) + '</span></div>'; }).join('') : UI.kosong('Belum ada pengumuman.', 'campaign')) + '</div></section></aside></div></div>';
+      $('#wd').innerHTML = html;
+      var peranAda = {}; d.hari_ini.forEach(function (x) { x.peran.forEach(function (p) { peranAda[p] = (peranAda[p] || 0) + 1; }); });
+      var gambarAgenda = function () {
+        var l = d.hari_ini.filter(function (x) { return filter === 'semua' || x.peran.indexOf(filter) > -1; });
+        $('#agenda-wi').innerHTML = l.length ? l.map(agendaWi).join('') : UI.kosong('Tidak ada sesi mengajar hari ini.', 'event_available');
+        $('#tab-peran').innerHTML = '<button data-p="semua" class="' + (filter === 'semua' ? 'aktif' : '') + '">Semua<span class="jml">' + d.hari_ini.length + '</span></button>' + Object.keys(peranAda).map(function (p) { return '<button data-p="' + p + '" class="' + (filter === p ? 'aktif' : '') + '">' + esc(K.peranLabel[p]) + '<span class="jml">' + peranAda[p] + '</span></button>'; }).join('');
+        $$('#tab-peran button').forEach(function (b) { b.onclick = function () { filter = b.dataset.p; gambarAgenda(); }; });
+      };
+      gambarAgenda();
+      $$('[data-pg]').forEach(function (b) { b.onclick = function () { K.penilaian(b.dataset.pg, function () { API.bersihkanCache(false, 'wi.'); }); }; });
+    });
+  } };
+  function kartuKpi(ik, w, angka, label, chip, ket) { return '<div class="kpi"><div class="atas"><span class="ikon-kotak ' + w + '">' + ic(ik) + '</span><span class="lencana ' + (w === 'ik-merah' ? 'l-bahaya' : w === 'ik-kuning' ? 'l-warn' : w === 'ik-hijau' ? 'l-ok' : 'l-info') + '">' + esc(chip) + '</span></div><div><span class="angka">' + esc(angka) + '</span> <b class="muted">' + esc(label) + '</b><div class="cap muted" style="margin-top:6px">' + ket + '</div></div></div>'; }
+
+  /* ======================= Jadwal saya ======================= */
+  H['wi/jadwal-saya'] = { render: function (v) {
+    var filter = 'mendatang', peran = '';
+    v.el.innerHTML = App.kepala('Jadwal Saya', 'Seluruh agenda yang ditugaskan kepada Anda, lengkap dengan label peran.', '<button class="btn sek kecil" id="cetak-wi">' + ic('picture_as_pdf') + 'Ekspor PDF</button>') + '<div class="kartu"><div class="kartu-kepala"><div class="tab" id="tab-w"><button data-f="mendatang" class="aktif">Mendatang</button><button data-f="semua">Semua</button><button data-f="lewat">Sudah lewat</button></div><select class="inp" id="f-peran" style="width:auto;height:38px"><option value="">Semua peran</option>' + Object.keys(K.peranLabel).map(function (p) { return '<option value="' + p + '">' + K.peranLabel[p] + '</option>'; }).join('') + '</select></div><div id="isi-w">' + UI.kerangka(3, 90) + '</div></div><div id="coach-w"></div>';
+    var data;
+    var gambar = function () {
+      var hi = UI.hariIni(), list = data.items.filter(function (x) { return (filter === 'semua' || (filter === 'lewat' ? x.lewat : !x.lewat)) && (!peran || x.peran.indexOf(peran) > -1); });
+      var per = {}; list.forEach(function (x) { (per[x.tanggal] = per[x.tanggal] || []).push(x); });
+      var t = Object.keys(per).sort(); if (filter === 'lewat') t.reverse();
+      $('#isi-w').innerHTML = t.length ? t.map(function (tg) { return '<div style="margin-bottom:16px"><b class="h-sm" style="display:block;margin-bottom:8px">' + esc(UI.tglHari(tg)) + (tg === hi ? ' <span class="lencana l-emas">Hari ini</span>' : '') + '</b><div class="daftar">' + per[tg].map(agendaWi).join('') + '</div></div>'; }).join('') : UI.kosong('Tidak ada agenda.', 'event_available');
+      $('#coach-w').innerHTML = data.coach.length ? '<section class="kartu" style="margin-top:24px"><h2 class="h-sm" style="margin-bottom:10px">Kelompok yang Anda bimbing sebagai coach</h2><div class="daftar">' + data.coach.map(function (c) { return '<div class="item">' + ic('diversity_3') + '<div class="isi"><b>' + esc(c.nama_kelompok) + ' · ' + esc(c.angkatan) + '</b><span class="cap muted">' + c.peserta + ' peserta</span></div><a class="btn mini lunak" href="#/persetujuan-judul">Judul</a></div>'; }).join('') + '</div></section>' : '';
+    };
+    $$('#tab-w button').forEach(function (b) { b.onclick = function () { filter = b.dataset.f; $$('#tab-w button').forEach(function (x) { x.classList.toggle('aktif', x === b); }); if (data) gambar(); }; });
+    $('#f-peran').onchange = function () { peran = this.value; if (data) gambar(); };
+    $('#cetak-wi').onclick = function () { if (data) K.cetakJadwal('Jadwal Mengajar — ' + App.user.nama, data.items, [], 'Widyaiswara: ' + esc(App.user.nama), true); };
+    v.muat('wi.jadwal', {}, function (d) { data = d; gambar(); });
+  } };
+
+  /* ======================= Materi & penugasan (sebagai pemateri) ======================= */
+  H['wi/materi'] = { render: function (v) {
+    v.el.innerHTML = App.kepala('Materi & Penugasan', 'Unggah materi dan buat penugasan uraian untuk jadwal yang Anda ampu sebagai pemateri.') + '<div id="isi-wm">' + UI.kerangka(3, 120) + '</div>';
+    v.muat('wi.materi', {}, function (list) {
+      var opsiJ = list.map(function (j) { return { v: j.id_jadwal, l: UI.tgl(j.tanggal, true) + ' · ' + j.judul + ' (' + j.angkatan + ')' }; });
+      var wiOpsi = []; // penguji dipilih PIC; pemateri boleh mengosongkan (otomatis penguji/pemateri jadwal)
+      $('#isi-wm').innerHTML = list.length ? '<div class="tumpuk">' + list.map(function (j) {
+        return '<section class="kartu"><div class="kartu-kepala"><div><span class="eyebrow">' + esc(UI.tglHari(j.tanggal)) + ' · ' + esc(j.jam_mulai) + ' WITA · ' + esc(j.angkatan) + '</span><h2 class="h-md">' + esc(j.judul) + '</h2></div><div class="hal-aksi">' + (j.status_terbit !== 'terbit' ? UI.badge('draf', 'Belum terbit') : '') + '<button class="btn kecil lunak" data-tm="' + esc(j.id_jadwal) + '">' + ic('upload') + 'Materi</button><button class="btn kecil" data-tp="' + esc(j.id_jadwal) + '">' + ic('add_task') + 'Penugasan</button></div></div>' +
+          '<div class="g-12" style="gap:16px"><div class="s-6"><b class="lbl muted">MATERI</b><div class="daftar" style="margin-top:8px">' + (j.materi.length ? j.materi.map(function (m) { return '<div class="item">' + ic('menu_book') + '<div class="isi"><b>' + esc(m.judul) + '</b><span class="cap muted">' + esc(m.tipe) + (m.wajib === 'ya' ? ' · wajib' : '') + '</span></div><button class="btn mini hantu" data-em="' + esc(m.id_materi) + '" aria-label="Ubah">' + ic('edit') + '</button><button class="btn mini hantu" data-hm="' + esc(m.id_materi) + '" aria-label="Hapus">' + ic('delete') + '</button></div>'; }).join('') : '<span class="b-sm muted">Belum ada materi.</span>') + '</div></div>' +
+          '<div class="s-6"><b class="lbl muted">PENUGASAN</b><div class="daftar" style="margin-top:8px">' + (j.penugasan.length ? j.penugasan.map(function (p) { return '<div class="item">' + ic('assignment') + '<div class="isi"><b>' + esc(p.judul) + '</b><span class="cap muted">Tenggat ' + esc(UI.waktu(p.tenggat)) + '</span></div><button class="btn mini hantu" data-ep="' + esc(p.id_penugasan) + '" aria-label="Ubah">' + ic('edit') + '</button><button class="btn mini hantu" data-hp="' + esc(p.id_penugasan) + '" aria-label="Hapus">' + ic('delete') + '</button></div>'; }).join('') : '<span class="b-sm muted">Belum ada penugasan.</span>') + '</div></div></div></section>';
+      }).join('') + '</div>' : '<div class="kartu">' + UI.kosong('Anda belum ditugaskan sebagai pemateri pada jadwal mana pun.', 'menu_book') + '</div>';
+      var semuaM = [], semuaP = []; list.forEach(function (j) { semuaM = semuaM.concat(j.materi); semuaP = semuaP.concat(j.penugasan); });
+      var segar = function () { API.bersihkanCache(false, 'wi.'); App.segarkan(); };
+      $$('[data-tm]').forEach(function (b) { b.onclick = function () { K.formMateri(null, { jadwal: opsiJ, wajibJadwal: true, idJadwal: b.dataset.tm }, segar); }; });
+      $$('[data-em]').forEach(function (b) { b.onclick = function () { K.formMateri(semuaM.filter(function (m) { return m.id_materi === b.dataset.em; })[0], { jadwal: opsiJ, wajibJadwal: true }, segar); }; });
+      $$('[data-hm]').forEach(function (b) { b.onclick = function () { UI.konfirmasi({ judul: 'Hapus materi?', pesan: 'Materi dilepas dari jadwal. Berkas di Drive tidak dihapus.', bahaya: true, ya: 'Hapus' }).then(function (ya) { if (ya) API.tulis('materi.hapus', { id_materi: b.dataset.hm }, { hapus: ['wi.', 'materi.'] }).then(segar, UI.galat); }); }; });
+      $$('[data-tp]').forEach(function (b) { b.onclick = function () { K.formPenugasan({ id_jadwal: b.dataset.tp }, opsiJ, wiOpsi, segar); }; });
+      $$('[data-ep]').forEach(function (b) { b.onclick = function () { K.formPenugasan(semuaP.filter(function (p) { return p.id_penugasan === b.dataset.ep; })[0], opsiJ, wiOpsi, segar); }; });
+      $$('[data-hp]').forEach(function (b) { b.onclick = function () { UI.konfirmasi({ judul: 'Hapus penugasan?', pesan: 'Bila sudah ada pengumpulan, penugasan hanya dinonaktifkan.', bahaya: true, ya: 'Hapus' }).then(function (ya) { if (ya) API.tulis('tugas.hapusPenugasan', { id_penugasan: b.dataset.hp }, { hapus: ['wi.', 'tugas.'] }).then(segar, UI.galat); }); }; });
+    });
+  } };
+
+  /* ======================= Penilaian tugas ======================= */
+  H['wi/penilaian-tugas'] = { render: function (v) {
+    v.el.innerHTML = App.kepala('Penilaian Tugas', 'Tugas uraian yang Anda nilai sebagai penguji. Nilai & catatan internal tidak pernah terlihat peserta.') + '<div id="isi-wp">' + UI.kerangka(3, 100) + '</div>';
+    v.muat('wi.penilaian', {}, function (d) {
+      $('#isi-wp').innerHTML = '<div class="tumpuk"><section class="kartu"><div class="kartu-kepala"><h2 class="h-sm">Penugasan yang Anda nilai</h2></div>' + (d.penugasan.length ? '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">' + d.penugasan.map(function (p) { var r = p.ringkas; return '<button class="item" style="border:0;text-align:left;cursor:pointer;display:grid;gap:6px" data-pg="' + esc(p.id_penugasan) + '"><b>' + esc(p.judul) + '</b><span class="cap muted">' + esc(p.angkatan) + ' · tenggat ' + esc(UI.waktu(p.tenggat)) + '</span><span style="display:flex;gap:4px;flex-wrap:wrap">' + UI.badge('terkumpul', 'Menunggu ' + r.terkumpul) + UI.badge('perlu_revisi', 'Revisi ' + r.perlu_revisi) + UI.badge('diterima', 'Diterima ' + r.diterima) + UI.badge('belum', 'Belum ' + r.belum) + '</span></button>'; }).join('') + '</div>' : UI.kosong('Anda belum ditunjuk sebagai penguji.', 'grading')) + '</section>' +
+        '<section class="kartu"><div class="kartu-kepala"><h2 class="h-sm">Antrean menunggu dinilai</h2><span class="lencana l-netral">' + ic('lock') + 'Rahasia</span></div><div id="tbl-ant"></div></section></div>';
+      UI.tabel($('#tbl-ant'), { data: d.antrean, kolom: [{ k: 'nama', label: 'Peserta', r: function (x) { return '<b>' + esc(x.nama) + '</b><span class="sub">' + esc(x.nip) + '</span>'; } }, { k: 'judul', label: 'Tugas', r: function (x) { return esc(x.judul) + '<span class="sub">' + esc(x.jadwal) + '</span>'; } }, { k: 'kelompok', label: 'Angkatan / kelompok', r: function (x) { return esc(x.angkatan + ' / ' + x.kelompok); } }, { k: 'waktu_kumpul', label: 'Diunggah', r: function (x) { return esc(UI.waktu(x.waktu_kumpul)) + '<span class="sub">versi ' + x.versi + '</span>'; } }, { label: 'Aksi', cls: 'kanan', r: function (x) { return '<div class="aksi"><button class="btn mini lunak" data-buka="' + esc(x.id_file) + '">' + ic('visibility') + 'Berkas</button><button class="btn mini" data-pg="' + esc(x.id_penugasan) + '">' + ic('edit') + 'Nilai</button></div>'; } }], kosong: 'Semua tugas sudah dinilai.', ikonKosong: 'task_alt' });
+      v.el.onclick = function (e) {
+        var p = e.target.closest('[data-pg]'); if (p) K.penilaian(p.dataset.pg, function () { API.bersihkanCache(false, 'wi.'); API.baca('wi.penilaian', {}).then(function () { if (v.aktif()) App.segarkan(); }); });
+        var b = e.target.closest('[data-buka]'); if (b) UI.bukaBerkas(b.dataset.buka);
+      };
+    });
+  } };
+
+  /* ======================= ACC dokumen & persetujuan judul (coach) ======================= */
+  H['wi/acc-dokumen'] = { render: function (v) { K.halamanAcc(v, { data: {}, tampilAngkatan: true }); } };
+  H['wi/persetujuan-judul'] = { render: function (v) {
+    v.el.innerHTML = App.kepala('Persetujuan Judul', 'Putuskan judul aktualisasi peserta di kelompok yang Anda coach. Catatan Anda tampil ke peserta.') + '<div class="kartu"><div id="tbl-pj">' + UI.kerangka(4, 50) + '</div></div>';
+    v.muat('judul.rekap', {}, function (d) {
+      var r = d.ringkas;
+      UI.tabel($('#tbl-pj'), {
+        data: d.peserta, ekspor: { nama: 'Rekap judul aktualisasi' }, urut: 'status',
+        alat: '<span class="b-sm muted">' + r.diajukan + ' menunggu · ' + r.disetujui + ' disetujui · ' + r.perlu_revisi + ' revisi · ' + r.belum + ' belum mengajukan</span>',
+        filter: [{ k: 'status', label: 'Status', opsi: [{ v: 'diajukan', l: 'Diajukan' }, { v: 'perlu_revisi', l: 'Perlu revisi' }, { v: 'disetujui', l: 'Disetujui' }, { v: 'belum', l: 'Belum mengajukan' }] }, { k: 'kelompok', label: 'Kelompok', opsi: Array.from(new Set(d.peserta.map(function (x) { return x.kelompok; }))) }],
+        kolom: [{ k: 'nama', label: 'Peserta', r: function (x) { return '<b>' + esc(x.nama) + '</b><span class="sub">' + esc(x.nip) + ' · ' + esc(x.kelompok) + '</span>'; } },
+          { k: 'judul', label: 'Judul (versi)', r: function (x) { return x.judul ? esc(x.judul) + '<span class="sub">v' + x.versi + (x.ringkasan ? ' · ' + esc(String(x.ringkasan).slice(0, 120)) : '') + '</span>' : '<span class="muted">-</span>'; } },
+          { k: 'status', label: 'Status', r: function (x) { return UI.badge(x.status); } },
+          { k: 'catatan_coach', label: 'Catatan' },
+          { label: 'Aksi', cls: 'kanan', r: function (x) { return x.boleh_putuskan ? '<div class="aksi"><button class="btn mini hijau" data-set="' + esc(x.id_judul) + '">' + ic('check') + 'Setujui</button><button class="btn mini oranye" data-rev="' + esc(x.id_judul) + '">Minta revisi</button></div>' : ''; } }]
+      });
+    });
+    $('#tbl-pj').addEventListener('click', function (e) {
+      var s = e.target.closest('[data-set]'), r = e.target.closest('[data-rev]');
+      if (s) UI.formModal({ judul: 'Setujui judul', label: 'Setujui', ikon: 'check', atas: '<div class="ok-kartu" style="margin-bottom:12px">' + ic('lock') + '<span>Judul yang disetujui akan terkunci dan peserta dapat mengunggah rancangan aktualisasi.</span></div>', fields: [{ k: 'catatan', label: 'Catatan untuk peserta (opsional)', tipe: 'textarea', baris: 3 }], simpan: function (d) { return API.tulis('judul.putuskan', { id_judul: s.dataset.set, keputusan: 'setujui', catatan: d.catatan }, { hapus: ['judul.', 'wi.'] }); }, pesan: 'Judul disetujui.', setelah: App.segarkan });
+      if (r) UI.formModal({ judul: 'Minta revisi judul', label: 'Kirim', ikon: 'send', fields: [{ k: 'catatan', label: 'Catatan revisi untuk peserta', tipe: 'textarea', baris: 4, wajib: true }], simpan: function (d) { return API.tulis('judul.putuskan', { id_judul: r.dataset.rev, keputusan: 'revisi', catatan: d.catatan }, { hapus: ['judul.', 'wi.'] }); }, pesan: 'Permintaan revisi terkirim.', setelah: App.segarkan });
+    });
+  } };
+})();

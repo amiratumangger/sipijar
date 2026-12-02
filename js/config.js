@@ -1,0 +1,1 @@
+window.SIPIJAR_CONFIG = { GAS_URL: 'https://script.google.com/macros/s/AKfycbztftVN3YGVz5IHIEg93sPLjGH-Rqg2v0kIJH8mh0b4sZGcUJX0i4N2XZyV52DTg-pP/exec' };
