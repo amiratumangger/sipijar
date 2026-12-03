@@ -79,7 +79,8 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
 .lg-peringatan .ms { color: #F59E0B; flex-shrink: 0; margin-top: 1px; }
 .lg-peringatan p { margin: 0; font-size: 13px; line-height: 19px; color: var(--teks); }
 .lg-peringatan b { color: #C2410C; font-weight: 600; }
-.lg-f { display: grid; gap: 16px; }
+.lg-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.lg-f .galat-form { grid-column: 1 / -1; } /* .galat-form umum memakai span 12 untuk form 12 kolom; di form login satu kolom itu memecah tata letak */
 .lg-fld { display: grid; gap: 6px; }
 .lg-fld label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--teks); }
 .lg-fld .wajib { color: var(--merah); }
